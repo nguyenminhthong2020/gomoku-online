@@ -1,12 +1,13 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
+using GomokuOnline.Constants;
+using GomokuOnline.Hubs;
+using GomokuOnline.Models.Entities;
 using GomokuOnline.Repositories.Interfaces;
 using GomokuOnline.ViewModels.Game;
-using GomokuOnline.Models.Entities;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-using GomokuOnline.Hubs;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace GomokuOnline.Controllers
 {
@@ -71,19 +72,19 @@ namespace GomokuOnline.Controllers
                 // Kiểm tra tham số
                 if (model.BoardSize < 10 || model.BoardSize > 20)
                 {
-                    ModelState.AddModelError("BoardSize", "Kích thước bàn cờ phải từ 10 đến 20");
+                    ModelState.AddModelError("BoardSize", "Kích thước bàn cờ phải từ 10 đến 20.");
                     return View(model);
                 }
 
                 if (model.WinCondition < 3 || model.WinCondition > 10 || model.WinCondition > model.BoardSize)
                 {
-                    ModelState.AddModelError("WinCondition", "Điều kiện thắng không hợp lệ");
+                    ModelState.AddModelError("WinCondition", "Điều kiện thắng không hợp lệ.");
                     return View(model);
                 }
 
                 if (model.MaxPlayers < 2 || model.MaxPlayers > 4)
                 {
-                    ModelState.AddModelError("MaxPlayers", "Số người chơi phải từ 2 đến 4");
+                    ModelState.AddModelError("MaxPlayers", "Số người chơi phải từ 2 đến 4.");
                     return View(model);
                 }
 
@@ -124,7 +125,7 @@ namespace GomokuOnline.Controllers
             }
             catch (Exception ex)
             {
-                ModelState.AddModelError(string.Empty, "Đã xảy ra lỗi khi tạo phòng");
+                ModelState.AddModelError(string.Empty, "Đã xảy ra lỗi khi tạo phòng.");
                 return View(model);
             }
         }
@@ -170,19 +171,19 @@ namespace GomokuOnline.Controllers
         public async Task<IActionResult> Join([FromBody] JoinRoomRequest request)
         {
             var userId = GetCurrentUserId();
-            if (userId == 0) return Json(new { success = false, message = "Chưa đăng nhập" });
+            if (userId == 0) return Json(new { success = false, message = Messages.NO_LOGIN });
 
             try
             {
                 var room = await _context.GameRooms.FindAsync(request.RoomId);
                 if (room == null)
                 {
-                    return Json(new { success = false, message = "Phòng không tồn tại" });
+                    return Json(new { success = false, message = "Phòng không tồn tại." });
                 }
 
                 if (room.Status != RoomStatus.Waiting)
                 {
-                    return Json(new { success = false, message = "Phòng không ở trạng thái chờ" });
+                    return Json(new { success = false, message = "Phòng không ở trạng thái chờ." });
                 }
 
                 // Kiểm tra mật khẩu cho phòng riêng tư
@@ -191,13 +192,13 @@ namespace GomokuOnline.Controllers
                     // Nếu phòng yêu cầu mật khẩu nhưng không có mật khẩu được gửi
                     if (string.IsNullOrEmpty(request.Password))
                     {
-                        return Json(new { success = false, message = "Phòng này yêu cầu mật khẩu" });
+                        return Json(new { success = false, message = "Phòng này yêu cầu mật khẩu." });
                     }
                     
                     // So sánh mật khẩu (trim để loại bỏ khoảng trắng)
                     if (room.Password?.Trim() != request.Password?.Trim())
                     {
-                        return Json(new { success = false, message = "Mật khẩu phòng không đúng" });
+                        return Json(new { success = false, message = "Mật khẩu phòng không đúng." });
                     }
                 }
 
@@ -206,7 +207,7 @@ namespace GomokuOnline.Controllers
 
                 if (existingParticipant != null)
                 {
-                    return Json(new { success = false, message = "Bạn đã tham gia phòng này" });
+                    return Json(new { success = false, message = "Bạn đã tham gia phòng này." });
                 }
 
                 var participantCount = await _context.GameParticipants
@@ -214,7 +215,7 @@ namespace GomokuOnline.Controllers
 
                 if (participantCount >= room.MaxPlayers)
                 {
-                    return Json(new { success = false, message = "Phòng đã đầy" });
+                    return Json(new { success = false, message = "Phòng đã đầy." });
                 }
 
                 // Xác định màu quân cờ
@@ -243,11 +244,11 @@ namespace GomokuOnline.Controllers
                 // Phát SignalR event
                 await _roomHub.Clients.Group($"room_{request.RoomId}").SendAsync("UserJoinedRoom", userId, request.RoomId);
 
-                return Json(new { success = true, message = "Tham gia phòng thành công" });
+                return Json(new { success = true, message = "Tham gia phòng thành công." });
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Đã xảy ra lỗi" });
+                return Json(new { success = false, message = Messages.DEFAULT_ERROR_MESSAGE });
             }
         }
 
@@ -255,7 +256,7 @@ namespace GomokuOnline.Controllers
         public async Task<IActionResult> Leave([FromBody] RoomIdRequest request)
         {
             var userId = GetCurrentUserId();
-            if (userId == 0) return Json(new { success = false, message = "Chưa đăng nhập" });
+            if (userId == 0) return Json(new { success = false, message = Messages.NO_LOGIN });
 
             try
             {
@@ -264,7 +265,7 @@ namespace GomokuOnline.Controllers
 
                 if (participant == null)
                 {
-                    return Json(new { success = false, message = "Bạn chưa tham gia phòng này" });
+                    return Json(new { success = false, message = "Bạn chưa tham gia phòng này." });
                 }
 
                 // Nếu là chủ phòng và phòng đang chờ, hủy phòng
@@ -281,11 +282,11 @@ namespace GomokuOnline.Controllers
                 // Phát SignalR event
                 await _roomHub.Clients.Group($"room_{request.RoomId}").SendAsync("UserLeftRoom", userId, request.RoomId);
 
-                return Json(new { success = true, message = "Rời phòng thành công" });
+                return Json(new { success = true, message = "Rời phòng thành công." });
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Đã xảy ra lỗi" });
+                return Json(new { success = false, message = Messages.DEFAULT_ERROR_MESSAGE });
             }
         }
 
@@ -293,7 +294,7 @@ namespace GomokuOnline.Controllers
         public async Task<IActionResult> StartGame([FromBody] RoomIdRequest request)
         {
             var userId = GetCurrentUserId();
-            if (userId == 0) return Json(new { success = false, message = "Chưa đăng nhập" });
+            if (userId == 0) return Json(new { success = false, message = Messages.NO_LOGIN });
 
             try
             {
@@ -304,17 +305,17 @@ namespace GomokuOnline.Controllers
 
                 if (room == null)
                 {
-                    return Json(new { success = false, message = "Phòng không tồn tại" });
+                    return Json(new { success = false, message = "Phòng không tồn tại." });
                 }
 
                 if (room.CreatedByUserId != userId)
                 {
-                    return Json(new { success = false, message = "Chỉ chủ phòng mới có thể bắt đầu game" });
+                    return Json(new { success = false, message = "Chỉ chủ phòng mới có thể bắt đầu game." });
                 }
 
                 if (room.Status != RoomStatus.Waiting)
                 {
-                    return Json(new { success = false, message = "Phòng không ở trạng thái chờ" });
+                    return Json(new { success = false, message = "Phòng không ở trạng thái chờ." });
                 }
 
                 var allPlayers = room.Participants
@@ -323,7 +324,7 @@ namespace GomokuOnline.Controllers
 
                 if (allPlayers.Count < 2)
                 {
-                    return Json(new { success = false, message = "Cần ít nhất 2 người chơi để bắt đầu" });
+                    return Json(new { success = false, message = "Cần ít nhất 2 người chơi để bắt đầu." });
                 }
 
                 // Tự động set ready cho tất cả người chơi chưa ready
@@ -365,7 +366,7 @@ namespace GomokuOnline.Controllers
                     });
                 }
 
-                return Json(new { success = false, message = "Không thể tạo game" });
+                return Json(new { success = false, message = "Không thể tạo game." });
             }
             catch (Exception ex)
             {
@@ -384,7 +385,7 @@ namespace GomokuOnline.Controllers
         public async Task<IActionResult> SetReady([FromBody] SetReadyRequest request)
         {
             var userId = GetCurrentUserId();
-            if (userId == 0) return Json(new { success = false, message = "Chưa đăng nhập" });
+            if (userId == 0) return Json(new { success = false, message = Messages.NO_LOGIN });
 
             try
             {
@@ -393,7 +394,7 @@ namespace GomokuOnline.Controllers
 
                 if (participant == null)
                 {
-                    return Json(new { success = false, message = "Bạn chưa ở trong phòng này" });
+                    return Json(new { success = false, message = "Bạn chưa ở trong phòng này." });
                 }
 
                 participant.IsReady = request.IsReady;
@@ -412,7 +413,7 @@ namespace GomokuOnline.Controllers
             }
             catch (Exception)
             {
-                return Json(new { success = false, message = "Đã xảy ra lỗi" });
+                return Json(new { success = false, message = Messages.DEFAULT_ERROR_MESSAGE });
             }
         }
 
@@ -441,7 +442,7 @@ namespace GomokuOnline.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Lỗi khi lấy danh sách người chơi" });
+                return Json(new { success = false, message = "Lỗi khi lấy danh sách người chơi." });
             }
         }
 

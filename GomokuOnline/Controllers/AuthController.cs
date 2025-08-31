@@ -1,9 +1,9 @@
-using Microsoft.AspNetCore.Mvc;
 using GomokuOnline.Services.Interfaces;
 using GomokuOnline.ViewModels.User;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace GomokuOnline.Controllers
 {
@@ -37,7 +37,7 @@ namespace GomokuOnline.Controllers
 
             if (!success)
             {
-                ModelState.AddModelError(string.Empty, errorMessage ?? "Đăng nhập thất bại");
+                ModelState.AddModelError(string.Empty, errorMessage ?? "Đăng nhập thất bại.");
                 return View(model);
             }
 
@@ -93,7 +93,7 @@ namespace GomokuOnline.Controllers
 
             if (!success)
             {
-                ModelState.AddModelError(string.Empty, errorMessage ?? "Đăng ký thất bại");
+                ModelState.AddModelError(string.Empty, errorMessage ?? "Đăng ký thất bại.");
                 return View(model);
             }
 

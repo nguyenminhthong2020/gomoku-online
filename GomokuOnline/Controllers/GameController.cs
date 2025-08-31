@@ -1,12 +1,13 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
+using GomokuOnline.Constants;
+using GomokuOnline.Hubs;
+using GomokuOnline.Models.Entities;
 using GomokuOnline.Repositories.Interfaces;
 using GomokuOnline.Services.Interfaces;
 using GomokuOnline.ViewModels.Game;
-using GomokuOnline.Models.Entities;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-using GomokuOnline.Hubs;
+using System.Security.Claims;
 
 namespace GomokuOnline.Controllers
 {
@@ -64,7 +65,7 @@ namespace GomokuOnline.Controllers
                 var game = await _gameService.GetGameWithDetailsAsync(gameId);
                 if (game == null || game.GameRoomId == null)
                 {
-                    return Json(new { success = false, message = "Game không tồn tại" });
+                    return Json(new { success = false, message = Messages.GAME_NOT_FOUND });
                 }
 
                 // Lấy tin nhắn gần nhất theo phòng (game room)
@@ -86,7 +87,7 @@ namespace GomokuOnline.Controllers
             }
             catch (Exception)
             {
-                return Json(new { success = false, message = "Lỗi khi tải tin nhắn" });
+                return Json(new { success = false, message = "Lỗi khi tải tin nhắn." });
             }
         }
 
@@ -100,7 +101,7 @@ namespace GomokuOnline.Controllers
                 {
                     return Json(new { 
                         success = false, 
-                        message = "Game không tồn tại",
+                        message = Messages.GAME_NOT_FOUND,
                         gameId = id
                     });
                 }
@@ -153,7 +154,7 @@ namespace GomokuOnline.Controllers
                 // Kiểm tra xem có GameRoomId không
                 if (!model.GameRoomId.HasValue)
                 {
-                    ModelState.AddModelError(string.Empty, "Vui lòng chọn phòng để tạo game");
+                    ModelState.AddModelError(string.Empty, "Vui lòng chọn phòng để tạo game.");
                     return View(model);
                 }
 
@@ -168,7 +169,7 @@ namespace GomokuOnline.Controllers
                     return RedirectToAction(nameof(Room), new { id = game.Id });
                 }
 
-                ModelState.AddModelError(string.Empty, "Không thể tạo ván cờ mới");
+                ModelState.AddModelError(string.Empty, "Không thể tạo ván cờ mới.");
                 return View(model);
             }
             catch (Exception ex)
@@ -182,39 +183,39 @@ namespace GomokuOnline.Controllers
         public async Task<IActionResult> MakeMove(int gameId, int row, int column)
         {
             var userId = GetCurrentUserId();
-            if (userId == 0) return Json(new { success = false, message = "Chưa đăng nhập" });
+            if (userId == 0) return Json(new { success = false, message = Messages.NO_LOGIN });
 
             try
             {
                 var game = await _gameService.GetGameWithDetailsAsync(gameId);
                 if (game == null)
                 {
-                    return Json(new { success = false, message = "Ván cờ không tồn tại" });
+                    return Json(new { success = false, message = "Ván cờ không tồn tại." });
                 }
 
                 // Kiểm tra trạng thái game
                 if (game.Status != GameStatus.InProgress)
                 {
-                    return Json(new { success = false, message = "Ván cờ đã kết thúc" });
+                    return Json(new { success = false, message = "Ván cờ đã kết thúc." });
                 }
 
                 if (game.CurrentTurnUserId != userId)
                 {
-                    return Json(new { success = false, message = "Chưa đến lượt của bạn" });
+                    return Json(new { success = false, message = "Chưa đến lượt của bạn." });
                 }
 
                 // Kiểm tra người chơi có trong phòng không
                 var player = game.GameRoom?.Participants.FirstOrDefault(p => p.UserId == userId && p.Type == ParticipantType.Player);
                 if (player == null)
                 {
-                    return Json(new { success = false, message = "Bạn không phải người chơi trong ván cờ này" });
+                    return Json(new { success = false, message = "Bạn không phải người chơi trong ván cờ này." });
                 }
 
                 // Thực hiện nước đi
                 var success = await _gameService.MakeMoveAsync(gameId, userId, row, column);
                 if (!success)
                 {
-                    return Json(new { success = false, message = "Nước đi không hợp lệ" });
+                    return Json(new { success = false, message = "Nước đi không hợp lệ." });
                 }
 
                 // Lấy thông tin game sau khi thực hiện nước đi
@@ -276,7 +277,7 @@ namespace GomokuOnline.Controllers
                 var game = await _gameService.GetGameWithDetailsAsync(gameId);
                 if (game == null)
                 {
-                    return Json(new { success = false, message = "Game không tồn tại" });
+                    return Json(new { success = false, message = Messages.GAME_NOT_FOUND });
                 }
 
                 object players;
@@ -304,7 +305,7 @@ namespace GomokuOnline.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Lỗi khi lấy danh sách người chơi" });
+                return Json(new { success = false, message = "Lỗi khi lấy danh sách người chơi." });
             }
         }
 
@@ -316,14 +317,14 @@ namespace GomokuOnline.Controllers
                 var game = await _gameService.GetGameWithDetailsAsync(gameId);
                 if (game == null)
                 {
-                    return PartialView("_GameBoardError", "Game không tồn tại");
+                    return PartialView("_GameBoardError", Messages.GAME_NOT_FOUND);
                 }
 
                 return PartialView("_GameBoard", game);
             }
             catch (Exception ex)
             {
-                return PartialView("_GameBoardError", "Lỗi khi tải bàn cờ");
+                return PartialView("_GameBoardError", "Lỗi khi tải bàn cờ.");
             }
         }
 
@@ -383,7 +384,7 @@ namespace GomokuOnline.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Lỗi khi tìm kiếm phòng" });
+                return Json(new { success = false, message = "Lỗi khi tìm kiếm phòng." });
             }
         }
 
@@ -395,7 +396,7 @@ namespace GomokuOnline.Controllers
                 var game = await _gameService.GetGameWithDetailsAsync(id);
                 if (game == null)
                 {
-                    return Json(new { success = false, message = "Game không tồn tại" });
+                    return Json(new { success = false, message = Messages.GAME_NOT_FOUND });
                 }
 
                 var gameState = new
@@ -413,7 +414,7 @@ namespace GomokuOnline.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Lỗi khi lấy trạng thái game" });
+                return Json(new { success = false, message = "Lỗi khi lấy trạng thái game." });
             }
         }
 
@@ -425,7 +426,7 @@ namespace GomokuOnline.Controllers
                 var game = await _gameService.GetGameWithDetailsAsync(id);
                 if (game == null)
                 {
-                    return Json(new { success = false, message = "Game không tồn tại" });
+                    return Json(new { success = false, message = Messages.GAME_NOT_FOUND });
                 }
 
                 // Get moves after the last move count
@@ -447,7 +448,7 @@ namespace GomokuOnline.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Lỗi khi lấy nước đi mới" });
+                return Json(new { success = false, message = "Lỗi khi lấy nước đi mới." });
             }
         }
 
@@ -512,7 +513,7 @@ namespace GomokuOnline.Controllers
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Lỗi khi lấy danh sách game" });
+                return Json(new { success = false, message = "Lỗi khi lấy danh sách game." });
             }
         }
 
